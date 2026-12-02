@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { createEmployee, deleteEmployee, updateEmployee } from "./actions";
-  
+
 export default function EmployeeManager({ startingEmployees }) {
   const [employees, setEmployees] = useState(startingEmployees);
   const [name, setName] = useState("");
@@ -10,6 +10,7 @@ export default function EmployeeManager({ startingEmployees }) {
   const [department, setDepartment] = useState("");
   const [editingId, setEditingId] = useState(null);
   const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
 
   return (
     <main className="min-h-screen bg-white text-black p-10">
@@ -37,41 +38,48 @@ export default function EmployeeManager({ startingEmployees }) {
         />
         <button
           onClick={async () => {
-            if (name === "" || role === "" || department === "") { 
+            if (name === "" || role === "" || department === "") {
               setError("Please fill in all three fields");
               return;
             }
             setError("");
 
-            if (editingId) {
-              await updateEmployee(editingId, name, role, department);
+            setSaving(true);
 
-              setEmployees(employees.map((e) => {
-                if (e._id === editingId) {
-                  return { _id: e._id, name: name, role: role, department: department };
-                }
-                return e;
-              }));
-              setEditingId(null);
-            } else {
-              const saved = await createEmployee(name, role, department);
-              setEmployees([...employees, saved]);
+            try {
+                if (editingId) {
+                await updateEmployee(editingId, name, role, department);
+
+                setEmployees(employees.map((e) => {
+                  if (e._id === editingId) {
+                    return { _id: e._id, name: name, role: role, department: department };
+                  }
+                  return e;
+                }));
+                setEditingId(null);
+              } else {
+                const saved = await createEmployee(name, role, department);
+                setEmployees([...employees, saved]);
+              }
+
+              setName("");
+              setRole("");
+              setDepartment("");
+            } catch {
+              setError("An error occurred while saving. Please try again.");
             }
-
-            setName("");
-            setRole("");
-            setDepartment("");
-
+            setSaving(false);
           }}
           className="border p-2 bg-[darkblue] text-white"
+          disabled={saving}
         >
-          {editingId ? "Save Changes" : "Add Employee"}
+          {saving ? "Saving..." : editingId ? "Save Changes" : "Add Employee"}
         </button>
       </div>
       {error && <p className="mt-2 text-red-600">{error}</p>}
       <div className="mt-6 overflow-x-auto">
         <table className="w-full border-collapse">
-          
+
           <thead>
             <tr className="bg-[darkblue] text-white text-left">
               <th className="p-3">Name</th>
@@ -115,8 +123,8 @@ export default function EmployeeManager({ startingEmployees }) {
           </tbody>
         </table>
         {employees.length === 0 && (
-  <p className="mt-4 text-zinc-500">No employees yet. Add one above.</p>
-)}
+          <p className="mt-4 text-zinc-500">No employees yet. Add one above.</p>
+        )}
       </div>
     </main>
   );
