@@ -166,7 +166,134 @@ given a *different* list, not a modified one.
 
 ---
 
+## Stage 8 — Don't let it break
+
+### The problem
+
+My app had **one** state: working. Real apps have four.
+
+| State | What it means |
+|---|---|
+| Working | doing its job |
+| Loading | busy, hold on |
+| Empty | nothing here yet |
+| Error | something went wrong |
+
+The other three were all silent. Click with an empty box → nothing. Click Add → a pause with no
+sign of life. Database down → nothing.
+
+**Silence is the worst thing an app can do**, because the user can't tell the difference between
+broken, slow, and their own mistake.
+
+### 1. Error messages
+
+```js
+const [error, setError] = useState("");
+```
+```jsx
+{error && <p className="mt-2 text-red-600">{error}</p>}
+```
+
+**`&&` means "only show this if there's something to show."** Empty `error` → nothing appears.
+
+### 2. Empty state
+
+```jsx
+{employees.length === 0 && <p>No employees yet. Add one above.</p>}
+```
+
+**Why it matters:** an empty table and a broken table look identical. Without this, a user can't
+tell whether the database failed, their data got wiped, or there's simply nothing there yet.
+It also tells a first-time user what to do — their table is *always* empty on day one.
+
+### 3. Loading state
+
+```js
+const [saving, setSaving] = useState(false);
+```
+```jsx
+disabled={saving}
+{saving ? "Saving..." : editingId ? "Save Changes" : "Add Employee"}
+```
+
+`saving` is just a switch holding true or false. The setter doesn't change the button directly —
+it changes the variable, the button reads the variable, React redraws. Same chain as everything else.
+
+Two separate jobs: **the label** tells the user something is happening, **`disabled`** makes the
+button ignore clicks. Without `disabled`, an impatient user clicks twice and gets **two employees**
+in the database — which they can't undo.
+
+**The order matters: the slow thing has to sit between the two.**
+
+```
+ON  →  [ the slow thing ]  →  OFF
+```
+
+Flip it off before the `await` and the switch goes on and off too fast to see. Flip it on after and
+the wait has already happened. Either way it's useless.
+
+### 4. Error handling
+
+```js
+try {
+  // the risky stuff — anything touching the database
+} catch {
+  setError("An error occurred while saving. Please try again.");
+}
+```
+
+When something fails, JavaScript **throws an error** — it stops the function dead and jumps out,
+like a trapdoor. Everything below gets skipped.
+
+Without `catch`, a failed save means: button stuck on "Saving...", disabled, no message, forever.
+Only a refresh fixes it. **The worst kind of failure — looks like it's still working, but it's dead.**
+
+---
+
+## The one idea behind this whole stage
+
+> **When code can exit early, anything after that point doesn't run.**
+
+Two ways out of a function early:
+- **`return`** — I wrote this one myself
+- **an error being thrown** — happens to me
+
+That single idea explains every placement decision here:
+
+**`setSaving(true)` goes *below* the validation.** Above it, an empty click would `return` before
+reaching `setSaving(false)` — leaving the button saying "Saving..." and disabled. The app would tell
+the user how to fix their mistake and then lock the door.
+
+**`setSaving(false)` goes *outside* the `try`.** Inside, a failed save would skip it — same stuck
+button, different cause.
+
+**The clearing lines go *inside* the `try`.** If the save failed, I don't want to wipe what they
+typed — they'd lose it and have to start again.
+
+**The shape to remember:**
+
+```
+set up   →  turn the loading state on
+try      →  do the risky thing
+catch    →  say what went wrong
+clean up →  turn the loading state off, no matter what
+```
+
+That pattern shows up everywhere you touch a network.
+
+### Gotchas I hit
+
+- **Pasted a skeleton containing `...your code here...`** — those were placeholders, not code. It
+  overwrote my real logic and broke the file.
+- **Pasted a new version below the old one** instead of replacing it, so the if/else ran twice and
+  every save hit the database twice.
+- **Lesson for both:** after any paste, check whether it *replaced* the old code or landed *next to* it.
+
+**Still fuzzy:** 
+
+---
+
 ## Still to come
 
-Stage 8 — don't let it break (validation, loading, error messages) · Stage 9 — search and filter
-Stage 10 — accounts and login · Stage 11 — polish, photos, a custom domain
+Stage 9 — search and filter · Stage 10 — accounts and login
+Stage 11 — polish, photos, a custom domain
