@@ -11,6 +11,8 @@ export default function EmployeeManager({ startingEmployees }) {
   const [editingId, setEditingId] = useState(null);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [search, setSearch] = useState("");
+  const visibleEmployees= employees.filter((e) => e.name.toLowerCase().includes(search.toLowerCase()));
 
   return (
     <main className="min-h-screen bg-white text-black p-10">
@@ -77,6 +79,12 @@ export default function EmployeeManager({ startingEmployees }) {
         </button>
       </div>
       {error && <p className="mt-2 text-red-600">{error}</p>}
+      <input
+        placeholder="Search by name"
+        className="mt-6 border p-2 w-full"
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+        />
       <div className="mt-6 overflow-x-auto">
         <table className="w-full border-collapse">
 
@@ -90,7 +98,7 @@ export default function EmployeeManager({ startingEmployees }) {
             </tr>
           </thead>
           <tbody>
-            {employees.map((employee) => (
+            {visibleEmployees.map((employee) => (
               <tr key={employee._id} className="border-b border-zinc-200">
                 <td className="p-3">{employee.name}</td>
                 <td className="p-3">{employee.role}</td>
@@ -122,8 +130,12 @@ export default function EmployeeManager({ startingEmployees }) {
             ))}
           </tbody>
         </table>
-        {employees.length === 0 && (
-          <p className="mt-4 text-zinc-500">No employees yet. Add one above.</p>
+        {visibleEmployees.length === 0 && (
+          <p className="mt-4 text-zinc-500">
+            {employees.length === 0 ?
+            "No employees yet. Add one above."
+            : "No employees match your search."}
+          </p>
         )}
       </div>
     </main>
